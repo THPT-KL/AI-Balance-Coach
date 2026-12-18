@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Balance — Tham gia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/main.min.css"></head>
+<body style="padding-bottom:0">
+<main class="wrap">
+ <h1>AI Balance</h1>
+ <p>Chương trình 4 tuần giúp bạn nhận ra cảm xúc, dừng lại trước khi dùng AI và kết nối với người thật quanh mình.</p>
+ <form id="f" class="card" novalidate>
+  <label for="cls">Mã lớp do thầy cô cấp</label>
+  <input type="text" id="cls" autocomplete="off" maxlength="10" placeholder="Ví dụ: 10A1" aria-describedby="err">
+  <p id="err" class="sub" role="alert" style="color:var(--rose)"></p>
+  <div class="card warn" style="margin-top:14px">
+   <h3>Trước khi bắt đầu</h3>
+   <p class="sub">Chúng mình không hỏi họ tên hay số điện thoại. Bạn nhận một mã ngẫu nhiên. Ở bản này dữ liệu chỉ lưu trên thiết bị của bạn. Ghi chú tự viết sẽ không bao giờ được gửi đi. Bạn có thể xoá dữ liệu bất cứ lúc nào. Ứng dụng không thay thế sự hỗ trợ từ thầy cô, tư vấn viên hoặc người lớn bạn tin tưởng.</p>
+  </div>
+  <label style="display:flex;gap:10px;align-items:flex-start;font-weight:400"><input type="checkbox" id="ok" style="margin-top:6px;width:20px;height:20px"><span>Mình đã đọc và đồng ý tham gia. Nếu dưới 18 tuổi, mình đã được thầy cô và phụ huynh thông báo.</span></label>
+  <div class="row"><button class="btn" type="submit">Bắt đầu</button></div>
+ </form>
+</main>
+<script src="assets/js/config.js"></script><script src="assets/js/store.js"></script>
+<script>
+(function(){
+ if(AIB.store.profile()){location.replace('student.html');return;}
+ document.getElementById('f').addEventListener('submit',function(e){
+  e.preventDefault();
+  var c=document.getElementById('cls').value.trim().toUpperCase(),er=document.getElementById('err');
+  if(!/^[A-Z0-9]{2,10}$/.test(c)){er.textContent='Mã lớp gồm 2–10 chữ hoặc số, không dấu cách.';return;}
+  if(!document.getElementById('ok').checked){er.textContent='Bạn cần đồng ý để tiếp tục.';return;}
+  if(!AIB.store.join(c)){er.textContent='Trình duyệt không cho lưu dữ liệu. Hãy tắt chế độ ẩn danh rồi thử lại.';return;}
+  location.replace('student.html');
+ });
+})();
+</script></body></html>
