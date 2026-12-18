@@ -31,13 +31,13 @@
   <div class="row"><button class="btn" type="submit" id="go">Bắt đầu</button></div>
  </form>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="assets/js/vendor/supabase-2.120.1.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="assets/js/config.js"></script><script src="assets/js/store.js"></script><script src="assets/js/sync.js"></script>
 <script>
 (function(){
  var S=AIB.store, C=AIB_CONFIG, cloud=AIB.sync.enabled(), p=S.profile();
- var upgrade=/[?&]upgrade=1/.test(location.search);
- if(p && !(upgrade && p.mode==='local' && cloud)){location.replace('student.html');return;}
+ var upgrade=/[?&]upgrade=1/.test(location.search), rejoin=/[?&]rejoin=1/.test(location.search);
+ if(p && !((upgrade && p.mode==='local' && cloud) || (rejoin && p.mode==='cloud' && cloud))){location.replace('student.html');return;}
  var $=function(i){return document.getElementById(i)}, er=$('err');
  if(cloud){
   $('txtLocal').hidden=true; $('txtCloud').hidden=false;
@@ -47,6 +47,12 @@
   if(upgrade) er.textContent='Bạn đang dùng chế độ cục bộ. Nhập mã lớp để gửi các hoạt động đã có (không gồm ghi chú) lên máy chủ.';
   er.style.color='var(--sub)';
  }
+ // Đã cấu hình và được phê duyệt nhưng thư viện máy chủ không tải được: không lặng lẽ chuyển sang chế độ cục bộ.
+ if(AIB.sync.configured() && !cloud){
+  er.textContent='Không tải được thành phần kết nối máy chủ. Hãy tải lại trang hoặc báo thầy cô; ứng dụng chưa thể bắt đầu.';
+  $('go').disabled=true;
+ }
+ if(rejoin) er.textContent='Phiên của bạn trên máy chủ đã hết. Nhập lại mã lớp để tham gia lại; các hoạt động đã có trên máy sẽ được gửi lại (không gồm ghi chú).';
  $('f').addEventListener('submit',function(e){
   e.preventDefault(); er.style.color='var(--rose)';
   var c=$('cls').value.trim().toUpperCase().replace(/[\s-]/g,'');

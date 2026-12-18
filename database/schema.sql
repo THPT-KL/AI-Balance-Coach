@@ -136,6 +136,7 @@ language plpgsql security definer set search_path = '' as $$
 declare v_uid uuid := auth.uid();
 begin
   if v_uid is null then return; end if;
-  delete from public.participants where id = v_uid;
+  delete from public.participants where id = v_uid;          -- sự kiện bị xoá theo (ON DELETE CASCADE)
+  delete from public.join_attempts where user_id = v_uid;     -- không để sót dấu vết của người này
   delete from auth.users where id = v_uid and is_anonymous;
 end $$;

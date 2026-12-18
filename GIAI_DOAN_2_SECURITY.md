@@ -1,13 +1,26 @@
-# Giai đoạn 2 – Bảo mật
-- RLS bật cho cả 5 bảng. `anon` không có quyền gì; học sinh dùng vai trò `authenticated` (đăng nhập ẩn danh).
-- `participants`, `activity_events`: chỉ đọc dòng có `id/participant_id = auth.uid()`. `activity_events` chỉ INSERT, không UPDATE/DELETE. Không có chính sách đọc toàn bảng.
-- `classes`, `join_attempts`: bật RLS, không có policy, không có grant; chỉ hàm `SECURITY DEFINER` (`search_path = ''`) truy cập. Chọn RPC thay vì Edge Function vì ít thành phần hơn và kiểm thử được trên PostgreSQL thật; đổi lại giới hạn đoán mã theo phiên chứ không theo IP.
-- Chỉ dùng publishable key ở frontend. `config.js` có ghi chú cấm `service_role`.
-- Ghi chú và nội dung prompt không có cột để lưu, và `toRow()` dùng danh sách trắng.
-- Lỗi hiển thị cho người dùng là thông báo chung, không kèm dữ liệu.
+# Giai đoạn 2 – Bảo mật (cập nhật 2.1)
 
-## Rủi ro còn lại (cần xử lý trên Supabase)
-1. Đăng nhập ẩn danh có thể bị tạo hàng loạt. Cần bật CAPTCHA (Supabase → Authentication → Attack Protection) và giữ rate limit mặc định.
-2. Giới hạn đoán mã theo phiên: kẻ tấn công tạo nhiều phiên có thể thử nhiều hơn. Mã 8 ký tự (≈8,5·10¹¹ khả năng) làm việc này rất tốn kém, nhưng nên đóng lớp (`status='closed'`) khi hết dùng.
-3. Người quản trị dự án Supabase thấy toàn bộ dữ liệu ẩn danh; cần thuyết minh trong hồ sơ phê duyệt.
-4. Cần thêm nội dung `RETENTION`, `CONTACT` và phê duyệt của nhà trường/phụ huynh trước khi đặt `APPROVED_FOR_STUDENTS = true`.
+## Đã kiểm thử thực tế (PostgreSQL 16 thật, không phải Supabase)
+- RLS bật cho cả 5 bảng. `anon` không đọc/ghi được bảng nào và không gọi được `join_class`, `delete_my_data`, hàm trigger.
+- `participants`, `activity_events`: chỉ đọc dòng của chính mình. Không UPDATE/DELETE trực tiếp. Người dùng B không ghi được sự kiện mang tên A, không ghi đè id của A, không đọc được dữ liệu của A dù cùng lớp.
+- `classes`, `join_attempts`: không có policy, không có grant; học sinh (kể cả `authenticated`) không đọc được mã lớp.
+- `authenticated` chỉ gọi được `join_class` và `delete_my_data`; không gọi trực tiếp được hàm trigger.
+- `delete_my_data` xoá hồ sơ, sự kiện, dấu vết `join_attempts`, tài khoản ẩn danh; dữ liệu người khác nguyên vẹn.
+- Giới hạn tốc độ 20 sự kiện/phút và kiểm tra thời gian hoạt động đúng.
+- Không có cột để lưu ghi chú; schema chặn mọi giá trị ngoài danh sách mã.
+
+## Đã kiểm tra bằng đọc mã và quét văn bản
+- Không có `service_role` hay khoá bí mật trong repository (quét toàn bộ, chỉ còn dòng nhắc cấm trong tài liệu và `config.js`). `config.js` chỉ chứa khoá `sb_publishable_…`, vốn công khai theo thiết kế; an toàn nếu RLS đúng.
+- `sync.js` dùng danh sách trắng cột; không đọc `record.local`. Test mock xác nhận payload không chứa ghi chú.
+- Thư viện Supabase đặt trong repo (`assets/js/vendor/supabase-2.120.1.js`) kèm SRI; tránh phụ thuộc CDN. Cần cập nhật thủ công khi có bản vá bảo mật.
+
+## CHƯA kiểm thử, bắt buộc trước khi dùng với học sinh
+Chạy `tests/live_test.js` trên dự án Supabase **dev** thật. File này kiểm: đăng nhập ẩn danh, hai tài khoản, RLS qua PostgREST thật, mã lớp không đọc được, quyền RPC của khoá publishable chưa đăng nhập, xoá dữ liệu. Chưa từng được chạy (thiếu URL; sandbox bị chặn `supabase.com`).
+
+## Rủi ro còn lại
+1. Đăng nhập ẩn danh có thể bị tạo hàng loạt: bật CAPTCHA (Authentication → Attack Protection), giữ rate limit mặc định. Giới hạn đoán mã tính theo phiên chứ không theo IP; mã 8 ký tự (≈8,5·10¹¹ khả năng) làm việc này tốn kém; đóng lớp (`status='closed'`) khi hết dùng.
+2. Giới hạn 300 sự kiện/ngày/người và 20/phút là phòng lạm dụng; một thiết bị tồn đọng hơn 300 bản ghi sẽ mất nhiều ngày để gửi hết.
+3. Người quản trị dự án Supabase thấy toàn bộ dữ liệu ẩn danh; cần nêu trong hồ sơ phê duyệt.
+4. Mất phiên ẩn danh = dữ liệu cũ trên máy chủ thành mồ côi (xem AUDIT).
+5. Cần `RETENTION`, `CONTACT` và phê duyệt của nhà trường/phụ huynh trước khi đặt `APPROVED_FOR_STUDENTS = true`. Mặc định vẫn là `false`: dù có khoá, ứng dụng chạy chế độ cục bộ và không gửi gì đi.
+6. Khoá publishable đã được gửi trong cuộc trò chuyện: không nhạy cảm, nhưng **không bao giờ gửi `service_role`/secret key** qua kênh nào, kể cả cho trợ lý.

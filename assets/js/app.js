@@ -4,6 +4,13 @@
   const lab = (list, id) => (list.find(x => x.id === id) || {}).label || id;
   let timer = null;
   function stopTimer() { clearInterval(timer); timer = null; }
+  // Mọi thao tác ghi nhận đi qua rec(): kiểm tra kết quả lưu thật và nói đúng nơi dữ liệu đang nằm.
+  let waiting = false;
+  function rec(type, data, local, msg) {
+    if (!S.add(type, data, local)) { toast('Không lưu được trên thiết bị. Hãy kiểm tra bộ nhớ trình duyệt hoặc tắt chế độ ẩn danh.'); return false; }
+    if (S.profile().mode === 'cloud') { waiting = true; toast(msg + ' Đang gửi lên máy chủ…'); } else toast(msg);
+    return true;
+  }
 
   function choice(list, onPick) { // nhóm nút chọn, hỗ trợ bàn phím
     let val = null; const box = h('div', { class: 'opts', role: 'group' });
@@ -34,12 +41,12 @@
       const note = h('textarea', { id: 'note', maxlength: 300, placeholder: 'Không bắt buộc. Chỉ lưu trên máy bạn.' });
       const save = () => {
         const e = emo.get(); if (!e) { toast('Hãy chọn một cảm xúc trước.'); return; }
-        if (!S.add('checkin', { emotion: e, intensity: +range.value, cause: cause.value }, note.value.trim())) { toast('Không lưu được. Kiểm tra bộ nhớ trình duyệt.'); return; }
+        if (!rec('checkin', { emotion: e, intensity: +range.value, cause: cause.value }, note.value.trim(), 'Đã lưu check-in.')) return;
         const hi = +range.value >= 8 && e !== 'calm';
-        out.replaceChildren(h('div', { class: 'card hl', role: 'status' }, [h('h3', {}, 'Đã ghi nhận: ' + lab(AIB.EMOTIONS, e) + ' (' + range.value + '/10)'),
+        out.replaceChildren(h('div', { class: 'card hl', role: 'status' }, [h('h3', {}, 'Đã lưu: ' + lab(AIB.EMOTIONS, e) + ' (' + range.value + '/10)'),
         h('p', {}, hi ? 'Cảm xúc đang khá mạnh. Hãy thử Trạm cân bằng trước, và cân nhắc nói với người bạn tin tưởng.' : 'Cảm ơn bạn đã dừng lại để gọi tên cảm xúc. Muốn thử Trạm cân bằng không?'),
         h('button', { class: 'btn alt', onclick: () => go('balance') }, 'Sang Trạm cân bằng')]), hi ? supportCard(true) : '');
-        note.value = ''; toast('Đã lưu check-in.');
+        note.value = '';
       };
       return [h('div', { class: 'card' }, [h('h2', {}, 'Check-in cảm xúc'), h('p', { class: 'sub' }, 'Mất khoảng 1 phút.'),
       h('div', { class: 'lbl' }, '1. Bạn đang cảm thấy thế nào?'), emo.el,
@@ -57,13 +64,13 @@
         left = Math.max(0, 90 - Math.floor((Date.now() - t0) / 1000)); dig.textContent = left;
         const s = (90 - left) % 16, i = Math.floor(s / 4); ring.textContent = phases[i]; live.textContent = i === 0 && s % 16 === 0 ? phases[0] : '';
         ring.className = 'ring ' + (i === 0 ? 'in' : i === 2 ? 'out' : '');
-        if (left <= 0) { stopTimer(); run = false; btn.textContent = 'Làm lại'; ring.className = 'ring'; ring.textContent = 'Xong'; S.add('pause', { kind: 'breath90' }); toast('Bạn đã hoàn thành 90 giây.'); left = 90; }
+        if (left <= 0) { stopTimer(); run = false; btn.textContent = 'Làm lại'; ring.className = 'ring'; ring.textContent = 'Xong'; rec('pause', { kind: 'breath90' }, '', 'Bạn đã hoàn thành 90 giây.'); left = 90; }
       }
       btn.onclick = () => {
         if (run) { stopTimer(); run = false; left = 90; dig.textContent = 90; ring.className = 'ring'; ring.textContent = 'Đã dừng'; btn.textContent = 'Bắt đầu 90 giây'; return; }
         run = true; t0 = Date.now(); btn.textContent = 'Dừng'; tick(); timer = setInterval(tick, 250);
       };
-      const aids = h('div', { class: 'opts' }, AIB.AID.map(a => { const b = h('button', { type: 'button', class: 'opt', 'aria-pressed': 'false', onclick: () => { if (b.getAttribute('aria-pressed') === 'true') return; b.setAttribute('aria-pressed', 'true'); S.add('pause', { kind: 'aid', aid: a.id }); toast('Đã ghi nhận.'); } }, a.label); return b; }));
+      const aids = h('div', { class: 'opts' }, AIB.AID.map(a => { const b = h('button', { type: 'button', class: 'opt', 'aria-pressed': 'false', onclick: () => { if (b.getAttribute('aria-pressed') === 'true') return; if (rec('pause', { kind: 'aid', aid: a.id }, '', 'Đã lưu hoạt động.')) b.setAttribute('aria-pressed', 'true'); } }, a.label); return b; }));
       return [h('div', { class: 'card' }, [h('h2', {}, 'Trạm cân bằng'), h('p', { class: 'sub' }, 'Hít thở theo nhịp 4-4-4-4 trong 90 giây. Đây là bài tập thư giãn ngắn, không thay cho hỗ trợ chuyên môn.'),
       h('div', { class: 'timer' }, [ring, dig, live]), h('div', { class: 'row' }, btn)]),
       h('div', { class: 'card' }, [h('h3', {}, 'Hoạt động không màn hình'), h('p', { class: 'sub' }, 'Làm một việc, rồi chạm để ghi nhận.'), aids])];
@@ -81,7 +88,7 @@
         h('ul', { class: 'chk' }, res.map(r => h('li', { class: r[1] ? 'ok' : 'no' }, (r[1] ? 'Có: ' : 'Thiếu: ') + r[0]))),
         h('p', {}, 'Mẫu cải thiện: "Hãy đóng vai [vai trò]. Tình huống của tôi: [mô tả]. Giúp tôi [mục tiêu], trả lời dạng [định dạng], và nói rõ chỗ nào cần tôi kiểm chứng lại."'),
         h('p', { class: 'sub' }, 'Luôn đối chiếu thông tin AI đưa ra với nguồn đáng tin cậy.'),
-        h('button', { class: 'btn alt', onclick: () => { S.add('prompt', { score: sc }); toast('Đã lưu lần luyện.'); } }, 'Lưu lần luyện này')]),
+        h('button', { class: 'btn alt', onclick: ev => { if (rec('prompt', { score: sc }, '', 'Đã lưu lần luyện.')) ev.currentTarget.disabled = true; } }, 'Lưu lần luyện này')]),
           vent.test(t) ? supportCard(false) : '', (hr >= 22 || hr < 5) ? h('div', { class: 'card warn' }, 'Đã khuya. Nếu chuyện này không gấp, nghỉ ngơi trước rồi quay lại sau cũng được.') : '');
       };
       return [h('div', { class: 'card' }, [h('h2', {}, 'Prompt Coach'), h('p', { class: 'sub' }, 'Kiểm tra câu hỏi của bạn có đủ 5 phần giúp AI trả lời hữu ích hơn.'), h('label', { for: 'pt' }, 'Câu bạn định hỏi AI'), ta, h('div', { class: 'row' }, h('button', { class: 'btn', onclick: run }, 'Phân tích'))]), out];
@@ -89,7 +96,7 @@
     connect() {
       const who = choice(AIB.PEOPLE), note = h('textarea', { id: 'cn', maxlength: 300, placeholder: 'Không bắt buộc. Chỉ lưu trên máy bạn.' });
       return [supportCard(false), h('div', { class: 'card' }, [h('h2', {}, 'Ghi lại một kết nối thật'), h('p', { class: 'sub' }, 'Bạn vừa trò chuyện trực tiếp với ai?'), who.el, h('label', { for: 'cn' }, 'Ghi chú riêng'), note,
-      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => { if (!who.get()) { toast('Hãy chọn một lựa chọn.'); return; } S.add('connect', { who: who.get() }, note.value.trim()); toast('Đã ghi nhận.'); go('connect'); } }, 'Lưu'))])];
+      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => { if (!who.get()) { toast('Hãy chọn một lựa chọn.'); return; } if (!rec('connect', { who: who.get() }, note.value.trim(), 'Đã lưu kết nối.')) return; go('connect'); } }, 'Lưu'))])];
     }
   };
 
@@ -114,7 +121,8 @@
         : 'Hiện dữ liệu chỉ nằm trên thiết bị này, chưa gửi đi đâu. Ghi chú tự viết không nằm trong file xuất.'))];
     if (cloud) kids.push(h('p', { class: 'sub', id: 'syncLine', role: 'status' }, 'Trạng thái: ' + AIB.sync.label()));
     const row = [h('button', { class: 'btn alt', onclick: exportCsv }, 'Tải CSV')];
-    if (cloud) row.push(h('button', { class: 'btn alt', onclick: () => { AIB.sync.push(); toast('Đang thử gửi lại…'); } }, 'Gửi lại ngay'));
+    if (cloud) row.push(h('button', { class: 'btn alt', onclick: () => { toast('Đang thử gửi lại…'); AIB.sync.push().then(() => AIB.sync.pull()); } }, 'Gửi lại ngay'));
+    if (cloud && ['session_lost', 'profile_missing'].includes(AIB.sync.state().status)) row.push(h('button', { class: 'btn', onclick: () => location.assign('index.html?rejoin=1') }, 'Tham gia lại bằng mã lớp'));
     if (!cloud && can) row.push(h('button', { class: 'btn alt', onclick: () => location.assign('index.html?upgrade=1') }, 'Tham gia nghiên cứu (gửi dữ liệu)'));
     row.push(h('button', { class: 'btn danger', onclick: wipe }, 'Xoá dữ liệu & thoát'));
     kids.push(h('div', { class: 'row' }, row));
@@ -131,6 +139,14 @@
   TABS.forEach(t => nav.append(h('button', { 'data-t': t[0], onclick: () => go(t[0]) }, t[1])));
   const badge = document.getElementById('mode');
   const paint = () => { badge.textContent = AIB.sync.label(); const l = document.getElementById('syncLine'); if (l) l.textContent = 'Trạng thái: ' + AIB.sync.label(); };
-  AIB.sync.subscribe(paint); AIB.sync.start(); paint();
+  const FAIL = ['error', 'offline', 'rate', 'session_lost', 'profile_missing'];
+  AIB.sync.subscribe(st => {
+    paint();
+    if (!waiting) return;
+    if (st.status === 'ok' && !st.pending) { waiting = false; toast('Đã gửi lên máy chủ.'); }
+    else if (FAIL.includes(st.status)) { waiting = false; toast('Chưa gửi được lên máy chủ. Dữ liệu vẫn còn trên máy bạn và sẽ được gửi lại.'); }
+  });
+  window.addEventListener('aib:restored', () => { if ((location.hash || '#home') === '#home') go('home'); paint(); });
+  AIB.sync.start(); paint();
   go((location.hash || '#home').slice(1));
 })();

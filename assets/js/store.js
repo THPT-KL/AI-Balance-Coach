@@ -34,6 +34,15 @@ AIB.store = (function () {
       st.records.unshift({ id: uuid(), type: type, at: new Date().toISOString(), week: this.week(), data: data || {}, local: local || '', sync: st.profile.mode === 'cloud' ? 'pending' : 'local' });
       const ok = save(); if (ok) window.dispatchEvent(new Event('aib:changed')); return ok;
     },
+    // Gộp bản ghi tải về từ máy chủ: chỉ thêm id chưa có, không sửa bản ghi cục bộ (giữ nguyên ghi chú). Trả về số bản ghi mới.
+    mergeRemote(rows) {
+      if (!st || !st.profile || st.profile.mode !== 'cloud') return 0;
+      const have = new Set(st.records.map(r => r.id)), add = rows.filter(r => UUID.test(r.id) && !have.has(r.id));
+      if (!add.length) return 0;
+      st.records = st.records.concat(add).sort((a, b) => new Date(b.at) - new Date(a.at));
+      if (save()) window.dispatchEvent(new Event('aib:restored'));
+      return add.length;
+    },
     pending: () => ((st && st.records) || []).filter(r => r.sync === 'pending'),
     mark(ids, state) { const s = new Set(ids); st.records.forEach(r => { if (s.has(r.id)) r.sync = state; }); return save(); },
     week() { if (!st) return 1; return Math.min(4, Math.max(1, Math.floor((Date.now() - new Date(st.profile.start)) / (7 * DAY)) + 1)); },
