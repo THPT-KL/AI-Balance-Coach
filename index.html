@@ -10,27 +10,60 @@
  <p>Chương trình 4 tuần giúp bạn nhận ra cảm xúc, dừng lại trước khi dùng AI và kết nối với người thật quanh mình.</p>
  <form id="f" class="card" novalidate>
   <label for="cls">Mã lớp do thầy cô cấp</label>
-  <input type="text" id="cls" autocomplete="off" maxlength="10" placeholder="Ví dụ: 10A1" aria-describedby="err">
+  <input type="text" id="cls" autocomplete="off" maxlength="12" placeholder="Ví dụ: K7QM-92XD" aria-describedby="err">
   <p id="err" class="sub" role="alert" style="color:var(--rose)"></p>
   <div class="card warn" style="margin-top:14px">
    <h3>Trước khi bắt đầu</h3>
-   <p class="sub">Chúng mình không hỏi họ tên hay số điện thoại. Bạn nhận một mã ngẫu nhiên. Ở bản này dữ liệu chỉ lưu trên thiết bị của bạn. Ghi chú tự viết sẽ không bao giờ được gửi đi. Bạn có thể xoá dữ liệu bất cứ lúc nào. Ứng dụng không thay thế sự hỗ trợ từ thầy cô, tư vấn viên hoặc người lớn bạn tin tưởng.</p>
+   <div id="txtLocal" class="sub">
+    <p>Chúng mình không hỏi họ tên hay số điện thoại. Bạn nhận một mã ngẫu nhiên. Ở chế độ này dữ liệu chỉ lưu trên thiết bị của bạn và không gửi đi đâu. Bạn có thể xoá dữ liệu bất cứ lúc nào.</p>
+   </div>
+   <div id="txtCloud" class="sub" hidden>
+    <p><b>Gửi lên máy chủ:</b> loại cảm xúc, mức độ 1–10, nhóm nguyên nhân, hoạt động cân bằng đã làm, điểm cấu trúc prompt, nhóm người bạn đã trò chuyện, tuần và thời điểm ghi nhận, kèm mã ngẫu nhiên và lớp của bạn.</p>
+    <p><b>Không gửi:</b> họ tên, số điện thoại, email, ghi chú tự viết, nội dung câu hỏi bạn nhập cho AI. Những nội dung này chỉ nằm trên thiết bị của bạn.</p>
+    <p><b>Mục đích:</b> nghiên cứu khoa học kỹ thuật về cách học sinh tự điều chỉnh cảm xúc và dùng AI có trách nhiệm.</p>
+    <p><b>Ai xem được:</b> nhóm nghiên cứu quản trị dự án, ở dạng ẩn danh. Học sinh khác không xem được dữ liệu của bạn.</p>
+    <p><b>Thời gian lưu:</b> <span id="ret"></span></p>
+    <p><b>Xoá dữ liệu:</b> dùng nút "Xoá dữ liệu &amp; thoát" trong ứng dụng, hoặc liên hệ <span id="ctc"></span>.</p>
+   </div>
+   <p class="sub">Ứng dụng không thay thế sự hỗ trợ từ thầy cô, tư vấn viên hoặc người lớn bạn tin tưởng.</p>
   </div>
-  <label style="display:flex;gap:10px;align-items:flex-start;font-weight:400"><input type="checkbox" id="ok" style="margin-top:6px;width:20px;height:20px"><span>Mình đã đọc và đồng ý tham gia. Nếu dưới 18 tuổi, mình đã được thầy cô và phụ huynh thông báo.</span></label>
-  <div class="row"><button class="btn" type="submit">Bắt đầu</button></div>
+  <label style="display:flex;gap:10px;align-items:flex-start;font-weight:400"><input type="checkbox" id="ok" style="margin-top:6px;width:20px;height:20px"><span id="okTxt">Mình đã đọc và đồng ý tham gia. Nếu dưới 18 tuổi, mình đã được thầy cô và phụ huynh thông báo.</span></label>
+  <div class="row"><button class="btn" type="submit" id="go">Bắt đầu</button></div>
  </form>
 </main>
-<script src="assets/js/config.js"></script><script src="assets/js/store.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="assets/js/config.js"></script><script src="assets/js/store.js"></script><script src="assets/js/sync.js"></script>
 <script>
 (function(){
- if(AIB.store.profile()){location.replace('student.html');return;}
- document.getElementById('f').addEventListener('submit',function(e){
-  e.preventDefault();
-  var c=document.getElementById('cls').value.trim().toUpperCase(),er=document.getElementById('err');
-  if(!/^[A-Z0-9]{2,10}$/.test(c)){er.textContent='Mã lớp gồm 2–10 chữ hoặc số, không dấu cách.';return;}
-  if(!document.getElementById('ok').checked){er.textContent='Bạn cần đồng ý để tiếp tục.';return;}
-  if(!AIB.store.join(c)){er.textContent='Trình duyệt không cho lưu dữ liệu. Hãy tắt chế độ ẩn danh rồi thử lại.';return;}
-  location.replace('student.html');
+ var S=AIB.store, C=AIB_CONFIG, cloud=AIB.sync.enabled(), p=S.profile();
+ var upgrade=/[?&]upgrade=1/.test(location.search);
+ if(p && !(upgrade && p.mode==='local' && cloud)){location.replace('student.html');return;}
+ var $=function(i){return document.getElementById(i)}, er=$('err');
+ if(cloud){
+  $('txtLocal').hidden=true; $('txtCloud').hidden=false;
+  $('ret').textContent=C.RETENTION||'chưa được nhà trường xác nhận';
+  $('ctc').textContent=C.CONTACT||'người phụ trách chương trình';
+  $('okTxt').textContent='Mình đã đọc và đồng ý gửi các dữ liệu nêu trên. Nếu dưới 18 tuổi, mình đã được thầy cô và phụ huynh/người giám hộ thông báo và đồng ý.';
+  if(upgrade) er.textContent='Bạn đang dùng chế độ cục bộ. Nhập mã lớp để gửi các hoạt động đã có (không gồm ghi chú) lên máy chủ.';
+  er.style.color='var(--sub)';
+ }
+ $('f').addEventListener('submit',function(e){
+  e.preventDefault(); er.style.color='var(--rose)';
+  var c=$('cls').value.trim().toUpperCase().replace(/[\s-]/g,'');
+  if(!$('ok').checked){er.textContent='Bạn cần đồng ý để tiếp tục.';return;}
+  if(!cloud){
+   if(!/^[A-Z0-9]{2,10}$/.test(c)){er.textContent='Mã lớp gồm 2–10 chữ hoặc số, không dấu cách.';return;}
+   if(!S.join(c)){er.textContent='Trình duyệt không cho lưu dữ liệu. Hãy tắt chế độ ẩn danh rồi thử lại.';return;}
+   location.replace('student.html');return;
+  }
+  if(!/^[A-HJKMNP-Z2-9]{8}$/.test(c)){er.textContent='Mã lớp gồm 8 ký tự (chữ và số), ví dụ K7QM-92XD.';return;}
+  var b=$('go'); b.disabled=true; b.textContent='Đang kiểm tra…'; er.textContent='';
+  AIB.sync.join(c).then(function(r){
+   b.disabled=false; b.textContent='Bắt đầu';
+   if(!r.ok){er.textContent=AIB.sync.message(r.error);return;}
+   if(!S.joinCloud(r)){er.textContent='Đã vào lớp nhưng trình duyệt không lưu được dữ liệu. Hãy tắt chế độ ẩn danh rồi thử lại.';return;}
+   location.replace('student.html');
+  });
  });
 })();
 </script></body></html>

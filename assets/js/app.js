@@ -25,8 +25,7 @@
       h('p', { class: 'sub' }, done + '/' + W.target + ' lần (' + W.codes + ')')]),
       h('div', { class: 'card' }, [h('h3', {}, 'Tổng quan 4 tuần'), ...AIB.WEEKS.map(w => h('div', { class: 'rec' }, [h('span', {}, 'Tuần ' + w.n + ' · ' + w.title), h('span', {}, S.count(w.type, w.n) + '/' + w.target)]))]),
       h('div', { class: 'card' }, [h('h3', {}, 'Gần đây'), recs.length ? recs.map(r => h('div', { class: 'rec' }, [h('span', {}, AIB.TYPE_LABEL[r.type]), h('span', { class: 'sub' }, new Date(r.at).toLocaleString('vi-VN'))])) : h('p', { class: 'sub' }, 'Chưa có hoạt động nào. Bắt đầu với một lần check-in nhé.')]),
-      h('div', { class: 'card' }, [h('h3', {}, 'Dữ liệu của bạn'), h('p', { class: 'sub' }, 'Mã: ' + p.pid + ' · Lớp: ' + p.cls + '. Hiện dữ liệu chỉ nằm trên thiết bị này, chưa gửi đi đâu. Ghi chú tự viết không nằm trong file xuất.'),
-      h('div', { class: 'row' }, [h('button', { class: 'btn alt', onclick: exportCsv }, 'Tải CSV'), h('button', { class: 'btn danger', onclick: wipe }, 'Xoá dữ liệu & thoát')])])];
+      dataCard(p)];
     },
     checkin() {
       const emo = choice(AIB.EMOTIONS), out = h('div'), lv = h('output', {}, '5');
@@ -99,7 +98,28 @@
     const a = h('a', { href: URL.createObjectURL(new Blob([S.exportCsv()], { type: 'text/csv;charset=utf-8' })), download: 'ai-balance-' + S.profile().pid + '.csv' });
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
-  async function wipe() { if (await ask('Xoá dữ liệu?', 'Toàn bộ dữ liệu trên thiết bị này sẽ bị xoá và không khôi phục được.', 'Xoá')) { S.clear(); location.replace('index.html'); } }
+  async function wipe() {
+    const cloud = S.profile().mode === 'cloud';
+    if (!await ask('Xoá dữ liệu?', cloud ? 'Dữ liệu của bạn trên máy chủ và trên thiết bị này sẽ bị xoá và không khôi phục được.' : 'Toàn bộ dữ liệu trên thiết bị này sẽ bị xoá và không khôi phục được.', 'Xoá')) return;
+    if (cloud) {   // chỉ xoá cục bộ sau khi máy chủ xác nhận đã xoá
+      if (!await AIB.sync.deleteRemote()) { toast('Chưa xoá được trên máy chủ. Dữ liệu trên máy vẫn còn, hãy kiểm tra mạng rồi thử lại.'); return; }
+    }
+    S.clear(); location.replace('index.html');
+  }
+  function dataCard(p) {
+    const cloud = p.mode === 'cloud', can = AIB.sync.enabled();
+    const kids = [h('h3', {}, 'Dữ liệu của bạn'),
+      h('p', { class: 'sub' }, 'Mã: ' + p.pid + ' · Lớp: ' + p.cls + '. ' + (cloud
+        ? 'Các hoạt động (loại cảm xúc, mức độ, nhóm nguyên nhân, hoạt động, điểm prompt, nhóm người kết nối, thời điểm) được gửi lên máy chủ nghiên cứu. Ghi chú tự viết và nội dung câu hỏi AI không bao giờ được gửi, chỉ nằm trên thiết bị này.'
+        : 'Hiện dữ liệu chỉ nằm trên thiết bị này, chưa gửi đi đâu. Ghi chú tự viết không nằm trong file xuất.'))];
+    if (cloud) kids.push(h('p', { class: 'sub', id: 'syncLine', role: 'status' }, 'Trạng thái: ' + AIB.sync.label()));
+    const row = [h('button', { class: 'btn alt', onclick: exportCsv }, 'Tải CSV')];
+    if (cloud) row.push(h('button', { class: 'btn alt', onclick: () => { AIB.sync.push(); toast('Đang thử gửi lại…'); } }, 'Gửi lại ngay'));
+    if (!cloud && can) row.push(h('button', { class: 'btn alt', onclick: () => location.assign('index.html?upgrade=1') }, 'Tham gia nghiên cứu (gửi dữ liệu)'));
+    row.push(h('button', { class: 'btn danger', onclick: wipe }, 'Xoá dữ liệu & thoát'));
+    kids.push(h('div', { class: 'row' }, row));
+    return h('div', { class: 'card' }, kids);
+  }
   function go(name) {
     stopTimer(); if (!V[name]) name = 'home'; location.hash = name;
     view.replaceChildren(...[].concat(V[name]()));
@@ -109,6 +129,8 @@
   if (!S.profile()) { location.replace('index.html'); return; }
   const nav = document.querySelector('nav.tabs>div');
   TABS.forEach(t => nav.append(h('button', { 'data-t': t[0], onclick: () => go(t[0]) }, t[1])));
-  document.getElementById('mode').textContent = AIB_CONFIG.SUPABASE_URL ? 'Đã cấu hình' : 'Chế độ cục bộ';
+  const badge = document.getElementById('mode');
+  const paint = () => { badge.textContent = AIB.sync.label(); const l = document.getElementById('syncLine'); if (l) l.textContent = 'Trạng thái: ' + AIB.sync.label(); };
+  AIB.sync.subscribe(paint); AIB.sync.start(); paint();
   go((location.hash || '#home').slice(1));
 })();
