@@ -95,6 +95,32 @@ const code = e => e ? (e.code || e.message) : null;
   r = await B.rpc('delete_my_data'); ok(!r.error, 'L11 B gọi delete_my_data thành công', code(r.error));
   info('XÁC MINH XOÁ (chạy trong SQL Editor, cần quyền chủ dự án): select (select count(*) from public.participants where id=\'' + bid + '\') as participants, (select count(*) from public.activity_events where participant_id=\'' + bid + '\') as events, (select count(*) from auth.users where id=\'' + bid + '\') as users; -- cả ba phải bằng 0');
   r = await A.from('activity_events').select('id'); ok(!r.error && r.data.length === 5, 'L11b dữ liệu của A không bị ảnh hưởng bởi việc B xoá');
+  // 10. AI Balance 3.0: sự kiện mới, khảo sát, mã khôi phục, xoá từ thiết bị đã liên kết (cần đã chạy migrations/002_v3.sql)
+  const e3 = [ev({ event_type: 'scenario', scenario_id: 'S03', choice_idx: 1, choice_rating: 'yellow', prompt_score: null, week: 1 }),
+    ev({ event_type: 'mission', mission_code: 'W1M1', prompt_score: null, week: 1 }),
+    ev({ event_type: 'checkin', emotion: 'stressed', intensity: 6, cause: 'study', ai_urge: 'unsure', prompt_score: null }),
+    ev({ event_type: 'pause', pause_kind: 'breath90', pause_secs: 90, intensity_after: 3, pause_next: 'talk_person', prompt_score: null, week: 2 })];
+  for (const e of e3) { const y = await A.from('activity_events').insert(e); ok(!y.error, 'L12 ghi sự kiện mới ' + e.event_type, code(y.error)); }
+  let y = await A.from('activity_events').insert(ev({ event_type: 'scenario', scenario_id: 'S3', choice_idx: 1, choice_rating: 'red', prompt_score: null })); ok(y.error, 'L12b scenario_id sai định dạng bị chặn', code(y.error));
+  const sv = ['EA', 'SC', 'VF', 'PV', 'TL'].flatMap(g => [1, 2, 3].map(n => ({ wave: 'pre', item_code: g + n, value: 3, instrument_version: 'draft-1' })));
+  y = await A.from('survey_responses').insert(sv); ok(!y.error, 'L13 A gửi 15 câu khảo sát', code(y.error));
+  y = await A.from('survey_responses').insert(sv[0]); ok(y.error && y.error.code === '23505', 'L13b gửi lại cùng đợt bị chặn (23505)', code(y.error));
+  y = await A.from('survey_responses').update({ value: 5 }).eq('wave', 'pre'); r = await A.from('survey_responses').select('value').eq('item_code', 'EA1'); ok(y.error || r.data[0].value === 3, 'L13c không sửa được khảo sát đã gửi');
+  r = await B.from('survey_responses').select('wave'); ok(!r.error && r.data.length === 0, 'L13d B (đã xoá) không thấy khảo sát của A');
+  const rc = await A.rpc('create_recovery_code'); const rcode = rc.data && rc.data.code; ok(!rc.error && /^[A-HJKMNP-Z2-9]{4}(-[A-HJKMNP-Z2-9]{4}){2}$/.test(rcode || ''), 'L14 A tạo mã khôi phục', JSON.stringify(rc.error || {}));
+  r = await A.from('participant_recovery').select('*'); ok(r.error || (r.data || []).length === 0, 'L14b không đọc được bảng mã khôi phục', code(r.error));
+  const D = mk(); await D.auth.signInAnonymously();
+  r = await D.rpc('recover_with_code', { p_code: 'AAAA-AAAA-AAAA' }); ok(!r.error && r.data.error === 'invalid_code', 'L15 mã khôi phục sai bị từ chối', JSON.stringify(r.data || r.error));
+  r = await D.rpc('recover_with_code', { p_code: (rcode || '').toLowerCase() }); ok(!r.error && r.data.public_code === pa && r.data.recovered, 'L15b thiết bị D khôi phục đúng hồ sơ của A', JSON.stringify(r.data || r.error));
+  r = await D.from('activity_events').select('id'); ok(!r.error && r.data.length === 9, 'L15c D đọc lại đủ 9 sự kiện của A (' + (r.data || []).length + ')', code(r.error));
+  r = await D.from('survey_responses').select('item_code'); ok(!r.error && r.data.length === 15, 'L15d D đọc lại 15 câu khảo sát');
+  y = await D.from('activity_events').insert(ev({ event_type: 'connect', connect_who: 'family', prompt_score: null, week: 4 })); ok(!y.error, 'L15e D ghi sự kiện mới', code(y.error));
+  r = await A.from('activity_events').select('id'); ok(!r.error && r.data.length === 10, 'L15f A thấy sự kiện do D ghi (cùng một hồ sơ)');
+  r = await D.rpc('my_status'); ok(!r.error && r.data.has_recovery && r.data.devices === 2, 'L15g my_status: có mã, 2 thiết bị', JSON.stringify(r.data || r.error));
+  r = await D.rpc('delete_my_data'); ok(!r.error, 'L16 D xoá dữ liệu', code(r.error));
+  r = await A.from('activity_events').select('id'); ok(r.error || r.data.length === 0, 'L16b sau khi D xoá, A không còn dữ liệu nào');
+  info('XÁC MINH XOÁ 2 (SQL Editor): select (select count(*) from public.participants where id=\'' + aid + '\') as participants, (select count(*) from public.participant_devices) as devices, (select count(*) from public.survey_responses) as surveys, (select count(*) from auth.users where id=\'' + aid + '\') as users; -- tất cả phải bằng 0');
+
   await A.rpc('delete_my_data');
   info('Dọn dẹp: tài khoản thử nghiệm A đã xoá. Id A=' + aid + ' B=' + bid);
 

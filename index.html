@@ -3,42 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#1f3a5f">
-  <meta name="description" content="Ứng dụng thực hành cân bằng cảm xúc và dùng AI có chủ đích cho học sinh THPT.">
-  <title>AI Balance – Cân bằng cảm xúc và AI</title>
-  <link rel="stylesheet" href="style.css">
+  <meta name="theme-color" content="#2f6f5e">
+  <meta name="description" content="Ứng dụng thực hành giáo dục: nhận biết cảm xúc và dùng AI có chủ đích cho học sinh THPT.">
+  <title>AI Balance</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/css/main.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="logo" aria-hidden="true">⚖</span>
-      <div>
-        <h1>AI Balance</h1>
-        <p class="sub">Cân bằng cảm xúc và AI</p>
-      </div>
-    </div>
-    <div class="score" title="Tổng điểm của bạn">
-      <span id="points">0</span> <small>điểm</small>
-    </div>
-  </header>
-
-  <nav class="tabs" id="tabs" aria-label="Chức năng">
-    <button data-view="home" class="active">Trang chủ</button>
-    <button data-view="checkin">Check-in</button>
-    <button data-view="pause">Dừng 90 giây</button>
-    <button data-view="lights">Đèn giao thông AI</button>
-    <button data-view="missions">Nhiệm vụ 4 tuần</button>
-    <button data-view="journal">Nhật ký</button>
-  </nav>
-
-  <main id="app" tabindex="-1"></main>
-
-  <footer class="foot">
-    <p>Dữ liệu chỉ lưu trên trình duyệt của bạn, không gửi đi đâu.
-      Ứng dụng không thay thế sự hỗ trợ của thầy cô, gia đình hoặc chuyên gia.</p>
-    <button class="link" id="resetBtn" type="button">Xóa toàn bộ dữ liệu trên máy này</button>
-  </footer>
-
-  <script src="app.js"></script>
+  <a class="skip" href="#view">Bỏ qua điều hướng</a>
+  <header class="top"><span class="brand">AI Balance</span><span class="badge" id="mode" role="status"></span></header>
+  <nav class="tabs" aria-label="Điều hướng chính"><div hidden></div></nav>
+  <div id="banner" class="banner" role="alert" hidden></div>
+  <main class="wrap" id="view" tabindex="-1"></main>
+  <footer class="foot"><p>Bài thực hành giáo dục, không phải công cụ chẩn đoán hay điều trị. Cần hỗ trợ: nói với thầy cô, tư vấn viên hoặc người lớn bạn tin tưởng.</p></footer>
+  <noscript><p class="wrap">Cần bật JavaScript để dùng AI Balance.</p></noscript>
+  <script src="assets/js/vendor/supabase-2.120.1.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/content.js"></script>
+  <script src="assets/js/logic.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/journal.js"></script>
+  <script src="assets/js/sync.js"></script>
+  <script src="assets/js/views-a.js"></script>
+  <script src="assets/js/views-b.js"></script>
+  <script src="assets/js/app.js"></script>
 </body>
 </html>

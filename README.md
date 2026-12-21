@@ -1,32 +1,42 @@
-# AI Balance – Giai đoạn 2.1
-> **Trạng thái:** mã và database đã kiểm trên PostgreSQL thật; **kết nối Supabase thật CHƯA được kiểm thử**. Xem `GIAI_DOAN_2_TEST_REPORT.md`.
+# AI Balance 3.0
+> **Trạng thái trung thực:** mã chạy được trong Chrome thật ở chế độ chỉ lưu trên máy; CSDL (RLS, khôi phục danh tính, khảo sát) đã kiểm trên PostgreSQL 16 thật; **kết nối Supabase thật, GitHub Pages thật và điện thoại thật CHƯA được kiểm thử**. Xem `docs/BAO_CAO_3.0.md`.
 
-Ứng dụng HTML/CSS/JS thuần trên GitHub Pages, dữ liệu tại Supabase. Khi chưa cấu hình (hoặc chưa được phê duyệt) ứng dụng chạy ở chế độ cục bộ như Giai đoạn 1.
+Ứng dụng giáo dục cho học sinh THPT: nhận biết cảm xúc, dùng AI có chủ đích. HTML/CSS/JavaScript thuần, chạy trên GitHub Pages, dữ liệu nghiên cứu (nếu được phê duyệt) lưu ở Supabase hiện có. Không có bước build, không có khoá bí mật trong mã.
 
-## Thiết lập Supabase (người quản lý làm)
-1. Tạo project tại supabase.com.
-2. Authentication → Sign In / Providers → bật **Anonymous sign-ins**. Nên bật CAPTCHA ở Attack Protection.
-3. SQL Editor: chạy lần lượt `database/schema.sql`, `database/policies.sql`, `database/seed.sql`.
-4. Tạo lớp: sửa tên rồi chạy `database/create_class.sql`; đưa mã (8 ký tự) cho giáo viên.
-5. Project Settings → API: sao chép **Project URL** vào `SUPABASE_URL` trong `assets/js/config.js` (đã điền cùng khoá publishable). Không bao giờ đặt `service_role`/secret key vào repository hay gửi cho ai.
-6. Điền `RETENTION` và `CONTACT`. Chỉ đổi `APPROVED_FOR_STUDENTS` thành `true` sau khi nhà trường và phụ huynh/người giám hộ phê duyệt.
+**Không phải công cụ chẩn đoán hay điều trị.** Nội dung giáo dục, không thay thầy cô, gia đình hay chuyên gia.
 
-## Việc cần người quản lý làm (Giai đoạn 2.1)
-Dùng một dự án Supabase **dev** (không chứa dữ liệu học sinh) cho bước này.
-1. Project URL đã được điền vào `config.js` (`https://wftnktbnymdibcwfuvjm.supabase.co`). Xác nhận đây là dự án **dev**.
-2. Bật Anonymous sign-ins; chạy `schema.sql`, `policies.sql`, `seed.sql`, **và `seed_dev.sql`** (lớp giả `TEST2345`). Nếu dự án đã chạy schema Giai đoạn 2: chạy `database/migrations/001_delete_my_data_join_attempts.sql`.
-3. Trên máy của bạn: `npm i @supabase/supabase-js` rồi `SUPABASE_URL=... SUPABASE_KEY=sb_publishable_... node tests/live_test.js` (thêm `RUN_RATE=1` để thử giới hạn tốc độ). Dán kết quả để cập nhật báo cáo.
-4. Chạy câu SQL xác minh xoá mà script in ra ở bước L11; cả ba số phải bằng 0.
-5. Kiểm tra thủ công trên điện thoại (danh sách trong báo cáo kiểm thử).
-6. Trước khi dùng thật: dự án Supabase riêng cho học sinh, bật CAPTCHA, điền `RETENTION`, `CONTACT`, được nhà trường và phụ huynh phê duyệt rồi mới đặt `APPROVED_FOR_STUDENTS = true`.
+## Có gì trong 3.0
+Trang Hôm nay (việc nên làm) · Check-in cảm xúc có phản hồi theo luật và xu hướng · Dừng 90 giây (đồng hồ theo giờ hệ thống, 4 pha thở, 2 câu suy ngẫm) · Đèn giao thông AI (12 tình huống, 6 chủ đề) · Chương trình 4 tuần Nhận biết – Làm chủ – Trách nhiệm – Cân bằng (12 nhiệm vụ) · Nhật ký riêng chỉ ở trong máy (sửa/xoá/xuất, khoá bằng cụm mật khẩu tuỳ chọn) · Tiến độ cá nhân, không bảng xếp hạng · Khảo sát trước/giữa/sau (bản nháp chưa kiểm định) · Mã khôi phục khi đổi máy · Xuất CSV cho nghiên cứu (SQL chạy trong Supabase).
 
-## Triển khai GitHub Pages
-Commit và push lên `main`; Settings → Pages → `main` / root. Đường dẫn là tương đối nên chạy được trong repo có tên riêng.
+## Hai chế độ
+- **Chỉ lưu trên máy** (mặc định): không cần Supabase, không gửi gì đi.
+- **Tham gia lớp** (chỉ mở khi `APPROVED_FOR_STUDENTS = true`): gửi sự kiện có cấu trúc + khảo sát lên Supabase. Nhật ký không bao giờ được gửi.
+
+## Cấu trúc
+```
+index.html                trang duy nhất (student.html chỉ chuyển hướng về đây)
+assets/js/                config, content (nội dung giáo dục), logic (thuần, có test), ui, store, journal, sync, views-a/b, app
+assets/css/main.css       giao diện điềm tĩnh, phông Be Vietnam Pro tự lưu trong assets/fonts (không gọi Google)
+database/schema.sql, policies.sql, seed.sql, seed_dev.sql, create_class.sql    nền (giai đoạn 2)
+database/migrations/002_v3.sql                                              nâng cấp 3.0 (chạy một lần, chạy lại vẫn an toàn)
+database/research_export.sql                                                xuất CSV cho người nghiên cứu
+tests/                    logic_test.js, e2e_local.js, e2e_cloud_mock.js, live_test.js (chạy trên Supabase thật)
+database/tests/           run_local_pg.sh + các file SQL kiểm thử
+docs/                     BAO_CAO_3.0.md, giai-doan-2/ (tài liệu cũ)
+```
+
+## Cài đặt (xem `HUONG_DAN_3.0.md` – từng bước cho người mới)
+1. Supabase → SQL Editor: nếu dự án chưa có bảng, chạy `schema.sql`, `policies.sql`, `seed.sql`; sau đó chạy `migrations/002_v3.sql`.
+2. Authentication → bật **Anonymous sign-ins**; nên bật CAPTCHA.
+3. Tạo lớp bằng `create_class.sql`.
+4. `assets/js/config.js`: giữ `APPROVED_FOR_STUDENTS: false` cho đến khi nhà trường và phụ huynh/người giám hộ phê duyệt; điền `RETENTION`, `CONTACT`. Chỉ dùng khoá **publishable**; không bao giờ đưa `service_role`/secret key vào repo.
+5. Commit và push lên `main` (GitHub Pages).
 
 ## Kiểm thử
-- `bash database/tests/run_local_pg.sh` (PostgreSQL 16 thật, cần quyền root; hoặc `python3 database/tests/run_tests.py` với `pip install pgserver`)
-- `node tests/sync_test.js` (mock) · `npm i jsdom@24 && node tests/ui_smoke_test.js` (giao diện giả lập)
-- `tests/live_test.js`: kiểm thử trên Supabase thật (xem trên). Xem `GIAI_DOAN_2_TEST_REPORT.md`.
-
-## Tài liệu
-`GIAI_DOAN_2_AUDIT.md`, `GIAI_DOAN_2_DATABASE.md`, `GIAI_DOAN_2_SECURITY.md`, `GIAI_DOAN_2_TEST_REPORT.md`.
+```
+node tests/logic_test.js                                   # logic thuần (26)
+npm i puppeteer-core && node tests/e2e_local.js            # Chrome thật, chế độ local (58)
+node tests/e2e_cloud_mock.js                               # Chrome thật + Supabase GIẢ (41)
+bash database/tests/run_local_pg.sh                        # PostgreSQL 16 thật, cần root (2 kịch bản: nâng cấp + cài mới)
+SUPABASE_URL=... SUPABASE_KEY=sb_publishable_... node tests/live_test.js   # Supabase THẬT (chưa ai chạy)
+```
