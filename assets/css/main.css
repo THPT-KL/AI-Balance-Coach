@@ -228,3 +228,26 @@ dialog .row .btn{flex:1 1 120px}
 @media (hover:none){.btn:hover{background:var(--green);border-color:var(--green)}.btn.alt:hover{background:#fff}.opt:hover{background:#fff;border-color:var(--line-s)}}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px}
 details>summary+*{margin-top:var(--s2)}
+
+/* ==========================================================================
+   3.3 – Logo-led / trực quan: tiêu đề có biểu tượng, trang chủ dạng lưới ô
+   ========================================================================== */
+.phead{display:flex;align-items:center;gap:var(--s3);margin-bottom:var(--s2)}
+.phead h2{margin:0}
+.pico{display:inline-grid;place-items:center;width:44px;height:44px;flex:none;border-radius:12px;background:var(--green-l);color:var(--green-d)}
+.more{margin:var(--s1) 0}.more summary{min-height:40px;color:var(--blue);font-size:.9rem;font-weight:600}.more p{margin:.2em 0 .4em}
+.eyebrow{margin:0 0 2px;color:var(--sub);font-size:.82rem;text-transform:capitalize;letter-spacing:.01em}
+.hero h2{margin:0;font-size:clamp(1.4rem,1.1rem + 1.2vw,1.9rem)}
+.hero-top{display:flex;justify-content:space-between;align-items:center;gap:var(--s4);margin-bottom:var(--s2)}
+.pwrap{position:relative;width:76px;height:76px;flex:none}
+.pring{width:100%;height:100%;transform:rotate(-90deg)}
+.pring circle{fill:none;stroke-width:6;stroke-linecap:round}.pring .t{stroke:var(--green-m)}.pring .v{stroke:var(--green)}
+.pnum{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;color:var(--green-d);font-size:1.05rem}
+.done-line{display:flex;align-items:center;gap:var(--s2);color:var(--green-d);font-weight:600;margin:var(--s2) 0}
+#view>div.tiles:not(.card):not(.mini){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3)}
+.tile{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:var(--s3);min-height:96px;padding:var(--s4);background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);font:inherit;color:var(--ink);cursor:pointer;text-align:left;transition:border-color .15s,background-color .15s;-webkit-tap-highlight-color:transparent}
+.tile:hover{border-color:var(--green);background:#fbfdfc}.tile:active{background:var(--green-l)}
+.tile .tt{font-weight:600;line-height:1.3}
+@media (min-width:768px){#view>div.tiles:not(.card):not(.mini){grid-template-columns:repeat(3,minmax(0,1fr))}#view[data-page=home]>.tiles{grid-column:1/-1}}
+@media (min-width:1280px){#view[data-page=home]{grid-template-columns:repeat(3,minmax(0,1fr))}#view[data-page=home]>.hero{grid-column:1/3}#view[data-page=home]>div.tiles:not(.card):not(.mini){grid-column:3;grid-template-columns:repeat(2,minmax(0,1fr))}#view[data-page=home]>.card:not(.hero){grid-column:1/-1}}
+@media (min-width:768px){#view[data-page=home]>.card:not(.hero){grid-column:1/-1}}

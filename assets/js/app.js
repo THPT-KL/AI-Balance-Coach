@@ -10,6 +10,7 @@
     journal: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4zM5 17a3 3 0 0 1 3-3h11"/>', progress: '<path d="M4 20h16M7 20v-7M12 20V6M17 20v-10"/>',
     settings: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4"/>', acts: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>' };
   const icon = k => { const s = h('span', { class: 'ic', 'aria-hidden': 'true' }); s.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + IC[k] + '</svg>'; return s; };   // chuỗi SVG tĩnh trong mã, không chứa dữ liệu người dùng
+  AIB.icon = icon;
   const LABEL = { home: 'Hôm nay', checkin: 'Check-in', pause: 'Dừng 90 giây', lights: 'Đèn giao thông AI', prompt: 'Luyện câu hỏi', connect: 'Kết nối thật', survey: 'Khảo sát', program: 'Nhiệm vụ 4 tuần', journal: 'Nhật ký', progress: 'Tiến độ', settings: 'Cài đặt' };
   const ACTS = ['checkin', 'pause', 'lights', 'prompt', 'connect', 'survey'];
   const SIDE = [['home'], ['Hoạt động', 'checkin', 'pause', 'lights', 'prompt', 'connect'], ['Chương trình', 'program', 'survey'], ['Của tôi', 'journal', 'progress', 'settings']];

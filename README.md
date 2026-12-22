@@ -1,4 +1,4 @@
-# AI Balance 3.1
+# AI Balance 3.3
 > **Trạng thái trung thực:** mã chạy được trong Chrome thật ở chế độ chỉ lưu trên máy; CSDL (RLS, khôi phục danh tính, khảo sát) đã kiểm trên PostgreSQL 16 thật; **kết nối Supabase thật, GitHub Pages thật và điện thoại thật CHƯA được kiểm thử**. Xem `docs/BAO_CAO_3.0.md`.
 
 Ứng dụng giáo dục cho học sinh THPT: nhận biết cảm xúc, dùng AI có chủ đích. HTML/CSS/JavaScript thuần, chạy trên GitHub Pages, dữ liệu nghiên cứu (nếu được phê duyệt) lưu ở Supabase hiện có. Không có bước build, không có khoá bí mật trong mã.

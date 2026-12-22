@@ -1,6 +1,6 @@
 // Các màn hình dùng hằng ngày: Hôm nay, Check-in, Dừng 90 giây, Đèn giao thông AI, Luyện câu hỏi, Kết nối thật.
 (function () {
-  const { h, toast, choice, supportCard, line } = AIB.ui, S = AIB.store, L = () => AIB.logic, A = () => AIB.app;
+  const { h, toast, choice, supportCard, line, head, more } = AIB.ui, S = AIB.store, L = () => AIB.logic, A = () => AIB.app;
   const lab = (list, id) => (list.find(x => x.id === id) || {}).label || id;
   const when = iso => new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   AIB.views = AIB.views || {};
@@ -10,20 +10,22 @@
   V.home = function () {
     const recs = S.records(), wk = S.week(), W = AIB.WEEKS[wk - 1], sug = L().todaySuggestion(recs, wk), wp = L().weekProgress(W, recs);
     const out = [];
-    const todo = [h('h2', {}, 'Việc hôm nay'), h('p', { class: 'sub' }, new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' }))];
-    if (!sug.hasCheckin) todo.push(h('p', {}, 'Bắt đầu bằng một check-in 1 phút: gọi tên cảm xúc của bạn lúc này.'), h('button', { class: 'btn', onclick: () => A().go('checkin') }, 'Check-in ngay'));
-    else todo.push(h('p', {}, 'Bạn đã check-in hôm nay. Cảm ơn bạn đã dừng lại để nhìn vào bản thân.'));
-    if (sug.nextMission) {
-      const m = sug.nextMission, st = L().missionStatus(m, recs, S.ticks(m.code));
-      todo.push(h('div', { class: 'mini' }, [h('strong', {}, 'Nhiệm vụ gợi ý: ' + m.title), h('p', { class: 'sub' }, m.goal + ' (khoảng ' + m.min + ' phút)' + (m.auto ? ' · ' + st.autoCount + '/' + st.autoNeed : '')),
-        h('div', { class: 'row' }, [h('button', { class: 'btn alt', onclick: () => A().go(m.go) }, 'Làm ngay'), h('button', { class: 'btn ghost', onclick: () => A().go('program') }, 'Xem chương trình')])]));
-    }
-    todo.push(h('div', { class: 'row' }, [h('button', { class: 'btn alt', onclick: () => A().go('pause') }, 'Dừng 90 giây'), h('button', { class: 'btn alt', onclick: () => A().go('lights') }, 'Một tình huống AI')]));
-    out.push(h('div', { class: 'card hl' }, todo));
-
-    out.push(h('div', { class: 'card' }, [h('h3', {}, 'Tuần ' + wk + ': ' + W.title), h('p', { class: 'sub' }, W.sub),
-      h('div', { class: 'bar', role: 'progressbar', 'aria-valuenow': wp.pct, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': 'Nhiệm vụ tuần này' }, h('i', { style: 'width:' + wp.pct + '%' })),
-      h('p', { class: 'sub' }, wp.done + '/' + wp.total + ' nhiệm vụ tuần này. Bạn làm theo nhịp của mình, không bị khoá.')]));
+    const day = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' });
+    // Vòng tiến độ tuần (SVG, giữ nguyên aria progressbar)
+    const R = 26, C = 2 * Math.PI * R, ns = 'http://www.w3.org/2000/svg';
+    const ring = document.createElementNS(ns, 'svg'); ring.setAttribute('viewBox', '0 0 64 64'); ring.setAttribute('class', 'pring'); ring.setAttribute('aria-hidden', 'true');
+    [['t', C, 0], ['v', C, C * (1 - wp.pct / 100)]].forEach(([c, d, o]) => { const e = document.createElementNS(ns, 'circle'); e.setAttribute('cx', 32); e.setAttribute('cy', 32); e.setAttribute('r', R); e.setAttribute('class', c); e.setAttribute('stroke-dasharray', d); e.setAttribute('stroke-dashoffset', o); ring.append(e); });
+    out.push(h('div', { class: 'card hero' }, [
+      h('div', { class: 'hero-top' }, [
+        h('div', {}, [h('p', { class: 'eyebrow' }, day), h('h2', {}, 'Việc hôm nay')]),
+        h('div', { class: 'pwrap', role: 'progressbar', 'aria-valuenow': wp.pct, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': 'Nhiệm vụ tuần này' }, [ring, h('span', { class: 'pnum' }, wp.done + '/' + wp.total)])]),
+      h('p', { class: 'sub' }, 'Tuần ' + wk + ': ' + W.title + ' · ' + wp.done + '/' + wp.total + ' nhiệm vụ'),
+      sug.hasCheckin ? h('p', { class: 'done-line' }, [AIB.icon('checkin'), 'Đã check-in hôm nay']) : h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => A().go('checkin') }, 'Check-in ngay')),
+      sug.nextMission ? (() => { const m = sug.nextMission, st = L().missionStatus(m, recs, S.ticks(m.code));
+        return h('div', { class: 'mini' }, [h('strong', {}, 'Nhiệm vụ gợi ý: ' + m.title), h('p', { class: 'sub' }, m.goal + ' (khoảng ' + m.min + ' phút)' + (m.auto ? ' · ' + st.autoCount + '/' + st.autoNeed : '')),
+          h('div', { class: 'row' }, [h('button', { class: 'btn alt', onclick: () => A().go(m.go) }, 'Làm ngay'), h('button', { class: 'btn ghost', onclick: () => A().go('program') }, 'Xem chương trình')])]); })() : null]));
+    out.push(h('div', { class: 'tiles', role: 'group', 'aria-label': 'Hoạt động' }, [['checkin', 'Check-in'], ['pause', 'Dừng 90 giây'], ['lights', 'Đèn giao thông AI'], ['prompt', 'Luyện câu hỏi'], ['connect', 'Kết nối thật'], ['survey', 'Khảo sát']]
+      .map(([k, t]) => h('button', { class: 'tile', type: 'button', onclick: () => A().go(k) }, [h('span', { class: 'pico' }, AIB.icon(k)), h('span', { class: 'tt' }, t)]))));
 
     const chk = recs.filter(r => r.type === 'checkin'), tr = L().checkinTrend(recs, 5);
     const rc = [h('h3', {}, 'Cảm xúc gần đây')];
@@ -59,7 +61,7 @@
       out.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
     const hist = S.records().filter(r => r.type === 'checkin').slice(0, 7);
-    return [h('div', { class: 'card' }, [h('h2', {}, 'Check-in cảm xúc'), h('p', { class: 'sub' }, 'Khoảng 1 phút. Không có cảm xúc đúng hay sai, và đây không phải chẩn đoán.'),
+    return [h('div', { class: 'card' }, [head('checkin', 'Check-in cảm xúc'), h('p', { class: 'sub' }, 'Khoảng 1 phút. Không có cảm xúc đúng hay sai, và đây không phải chẩn đoán.'),
       h('div', { class: 'lbl' }, '1. Lúc này bạn đang cảm thấy thế nào?'), emo.el,
       h('label', { for: 'lv' }, ['2. Mạnh đến mức nào? ', lv, '/10 ', h('span', { class: 'sub' }, '(1 là rất nhẹ, 10 là rất mạnh)')]), range,
       h('label', { for: 'cause' }, '3. Điều gì liên quan nhất?'), cause,
@@ -78,13 +80,13 @@
     function idle(msg) {
       stopT();
       const ev = h('div', { class: 'row' }, h('button', { class: 'btn', onclick: start }, 'Bắt đầu 90 giây'));
-      root.replaceChildren(h('div', { class: 'card' }, [h('h2', {}, 'Dừng 90 giây'), h('p', { class: 'sub' }, 'Trước khi hỏi AI hoặc phản ứng, hãy dừng lại một chút. Hít thở theo nhịp 4-4-4-4 trong 90 giây. Đây là bài thư giãn ngắn, không thay cho hỗ trợ chuyên môn.'),
+      root.replaceChildren(h('div', { class: 'card' }, [head('pause', 'Dừng 90 giây'), h('p', { class: 'sub' }, 'Dừng lại, hít thở theo nhịp 4-4-4-4 trong 90 giây.'), more('Trước khi hỏi AI hoặc phản ứng, hãy dừng lại một chút. Đây là bài thư giãn ngắn, không thay cho hỗ trợ chuyên môn.'),
         msg ? h('p', { class: 'notice', role: 'status' }, msg) : '', ev]), aids());
     }
     function start() {
       t0 = Date.now(); saved = false;
       const dig = h('div', { class: 'dig', 'aria-hidden': 'true' }, '90'), ring = h('div', { class: 'ring' }, 'Sẵn sàng'), cue = h('p', { class: 'sub', 'aria-hidden': 'true' }), live = h('span', { class: 'sr', 'aria-live': 'polite' });
-      root.replaceChildren(h('div', { class: 'card' }, [h('h2', {}, 'Dừng 90 giây'), h('div', { class: 'timer' }, [ring, dig, cue, live]),
+      root.replaceChildren(h('div', { class: 'card' }, [head('pause', 'Dừng 90 giây'), h('div', { class: 'timer' }, [ring, dig, cue, live]),
         h('p', { class: 'sub' }, 'Hãy để mắt rời khỏi điện thoại nếu bạn muốn. Thời gian tính theo đồng hồ của máy nên vẫn đúng nếu bạn chuyển tab.'),
         h('div', { class: 'row' }, h('button', { class: 'btn alt', onclick: () => idle('Bài bị dừng giữa chừng nên chưa được ghi nhận. Bạn có thể bắt đầu lại bất cứ lúc nào.') }, 'Dừng lại'))]));
       let lastPhase = '';
@@ -122,7 +124,7 @@
     const byId = id => done().find(r => r.data.id === id);
     function list() {
       const n = done().length;
-      root.replaceChildren(h('div', { class: 'card' }, [h('h2', {}, 'Đèn giao thông AI'), h('p', { class: 'sub' }, 'Mỗi tình huống có nhiều cách xử lý. Chọn cách bạn sẽ làm, rồi đọc giải thích. Đây là bài luyện suy nghĩ, không phải bài kiểm tra có điểm.'),
+      root.replaceChildren(h('div', { class: 'card' }, [head('lights', 'Đèn giao thông AI'), h('p', { class: 'sub' }, 'Chọn cách bạn sẽ làm, rồi đọc giải thích.'), more('Mỗi tình huống có nhiều cách xử lý. Đây là bài luyện suy nghĩ, không phải bài kiểm tra có điểm.'),
         h('div', { class: 'legend' }, [h('span', { class: 'chip green' }, '● Xanh: nên làm'), h('span', { class: 'chip yellow' }, '▲ Vàng: cần thận trọng'), h('span', { class: 'chip red' }, '■ Đỏ: nên tránh')]),
         h('p', { class: 'sub' }, 'Đã làm ' + n + '/' + AIB.SCENARIOS.length + ' tình huống.')]),
       ...Object.keys(AIB.THEMES).map(th => h('div', { class: 'card' }, [h('h3', {}, AIB.THEMES[th]), ...AIB.SCENARIOS.filter(s => s.theme === th).map(s => {
@@ -165,13 +167,13 @@
         h('button', { class: 'btn alt', onclick: ev => { if (A().rec('prompt', { score: sc }, 'Đã lưu lần luyện.')) ev.currentTarget.disabled = true; } }, 'Lưu lần luyện này (chỉ lưu điểm cấu trúc)')]),
         vent.test(t) ? supportCard(false) : '', (hr >= 22 || hr < 5) ? h('div', { class: 'card soft' }, 'Đã khuya. Nếu chuyện này không gấp, nghỉ ngơi trước rồi quay lại sau cũng được.') : '');
     };
-    return [h('div', { class: 'card' }, [h('h2', {}, 'Luyện viết câu hỏi cho AI'), h('p', { class: 'sub' }, 'Kiểm tra câu hỏi của bạn có đủ 5 phần để AI trả lời hữu ích hơn. Luôn đối chiếu câu trả lời với nguồn đáng tin cậy.'), h('label', { for: 'pt' }, 'Câu bạn định hỏi AI'), ta, h('div', { class: 'row' }, h('button', { class: 'btn', onclick: run }, 'Phân tích'))]), out];
+    return [h('div', { class: 'card' }, [head('prompt', 'Luyện viết câu hỏi cho AI'), h('p', { class: 'sub' }, 'Kiểm tra câu hỏi có đủ 5 phần chưa.'), more('Câu hỏi đủ ý giúp AI trả lời hữu ích hơn. Luôn đối chiếu câu trả lời với nguồn đáng tin cậy.'), h('label', { for: 'pt' }, 'Câu bạn định hỏi AI'), ta, h('div', { class: 'row' }, h('button', { class: 'btn', onclick: run }, 'Phân tích'))]), out];
   };
 
   // ===== Kết nối thật =====
   V.connect = function () {
     const who = choice(AIB.PEOPLE);
-    return [supportCard(false), h('div', { class: 'card' }, [h('h2', {}, 'Ghi lại một kết nối thật'), h('p', { class: 'sub' }, 'Bạn vừa trò chuyện trực tiếp với ai? Chỉ ghi nhóm người, không ghi tên.'), who.el,
+    return [supportCard(false), h('div', { class: 'card' }, [head('connect', 'Ghi lại một kết nối thật'), h('p', { class: 'sub' }, 'Bạn vừa trò chuyện trực tiếp với ai? Chỉ ghi nhóm người, không ghi tên.'), who.el,
       h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => { if (!who.get()) { toast('Hãy chọn một lựa chọn.'); return; } if (A().rec('connect', { who: who.get() }, 'Đã ghi nhận kết nối.')) A().go('connect'); } }, 'Lưu'))])];
   };
 })();

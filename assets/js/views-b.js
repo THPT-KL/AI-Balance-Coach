@@ -1,6 +1,6 @@
 // Màn hình: Chào mừng, Chương trình 4 tuần, Nhật ký, Tiến độ, Khảo sát, Cài đặt.
 (function () {
-  const { h, toast, ask, input, supportCard, line } = AIB.ui, S = AIB.store, J = AIB.journal, L = () => AIB.logic, A = () => AIB.app;
+  const { head, more, h, toast, ask, input, supportCard, line } = AIB.ui, S = AIB.store, J = AIB.journal, L = () => AIB.logic, A = () => AIB.app;
   const lab = (list, id) => (list.find(x => x.id === id) || {}).label || id;
   const when = iso => new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const V = AIB.views, C = () => window.AIB_CONFIG || {};
@@ -52,7 +52,7 @@
   // ===== Chương trình 4 tuần =====
   V.program = function () {
     const recs = S.records(), cur = S.week();
-    return [h('div', { class: 'card' }, [h('h2', {}, 'Chương trình 4 tuần'), h('p', { class: 'sub' }, 'Nhận biết, Làm chủ, Trách nhiệm, Cân bằng. Bạn đang ở tuần ' + cur + '. Không có nhiệm vụ nào bị khoá, hãy làm theo nhịp của mình.')]),
+    return [h('div', { class: 'card' }, [head('program', 'Chương trình 4 tuần'), h('p', { class: 'sub' }, 'Bạn đang ở tuần ' + cur + '. Không nhiệm vụ nào bị khoá.')]),
       ...AIB.WEEKS.map(w => {
         const wp = L().weekProgress(w, recs);
         const box = h('details', { class: 'card week' + (w.n === cur ? ' hl' : ''), open: w.n === cur }, [h('summary', {}, [h('strong', {}, 'Tuần ' + w.n + ': ' + w.title), h('span', { class: 'sub' }, ' · ' + wp.done + '/' + wp.total)]), h('p', { class: 'sub' }, w.sub),
@@ -79,7 +79,7 @@
   V.journal = function () {
     const root = h('div'); let editing = null;
     async function draw() {
-      const kids = [h('div', { class: 'card' }, [h('h2', {}, 'Nhật ký riêng'), h('p', { class: 'sub' }, AIB.TEXT.journalLocal)])];
+      const kids = [h('div', { class: 'card' }, [head('journal', 'Nhật ký riêng'), h('p', { class: 'sub' }, AIB.TEXT.journalLocal)])];
       if (J.isLocked()) {
         const msg = h('p', { class: 'notice', hidden: true });
         kids.push(h('div', { class: 'card' }, [h('h3', {}, 'Nhật ký đang khoá'), h('button', { class: 'btn', onclick: async () => {
@@ -123,7 +123,7 @@
   // ===== Tiến độ (cá nhân; không bảng xếp hạng) =====
   V.progress = function () {
     const recs = S.records(), out = [];
-    out.push(h('div', { class: 'card' }, [h('h2', {}, 'Tiến độ của bạn'), h('p', { class: 'sub' }, 'Trang này chỉ dành cho bạn. Không có bảng xếp hạng và không so sánh với bạn khác. Số liệu ở đây là mức tham gia và cảm nhận do chính bạn ghi lại, không phải điểm đánh giá việc dùng AI giỏi hay kém.')]));
+    out.push(h('div', { class: 'card' }, [head('progress', 'Tiến độ của bạn'), h('p', { class: 'sub' }, 'Chỉ dành cho bạn. Không có bảng xếp hạng, không so sánh với bạn khác.'), more('Số liệu ở đây là mức tham gia và cảm nhận do chính bạn ghi lại, không phải điểm đánh giá việc dùng AI giỏi hay kém.')]));
     // 1. Mức tham gia
     const types = ['checkin', 'pause', 'scenario', 'mission', 'connect', 'prompt'];
     const rows = AIB.WEEKS.map(w => [h('span', {}, 'Tuần ' + w.n + ' ' + w.title)].concat(types.map(t => h('span', { class: 'num' }, recs.filter(r => r.type === t && r.week === w.n).length))));
@@ -174,7 +174,7 @@
   V.survey = function () {
     const root = h('div'), wk = S.week(), open = { pre: true, mid: wk >= 2, post: wk >= 4 };
     function list() {
-      root.replaceChildren(h('div', { class: 'card' }, [h('h2', {}, 'Khảo sát tự đánh giá'), h('p', { class: 'sub' }, 'Không bắt buộc, mất khoảng 3 phút, không có đáp án đúng sai. ' + AIB.TEXT.surveyDraft),
+      root.replaceChildren(h('div', { class: 'card' }, [head('survey', 'Khảo sát tự đánh giá'), h('p', { class: 'sub' }, 'Không bắt buộc, mất khoảng 3 phút, không có đáp án đúng sai. ' + AIB.TEXT.surveyDraft),
         h('p', { class: 'sub' }, S.profile().mode === 'cloud' ? 'Câu trả lời được gửi lên máy chủ nghiên cứu với mã tham gia ngẫu nhiên của bạn (xem mục "Sẽ được gửi" khi tham gia).' : 'Bạn đang ở chế độ chỉ lưu trên máy: câu trả lời chỉ để bạn tự so sánh, không gửi đi đâu.')]),
       ...['pre', 'mid', 'post'].map(w => { const r = S.surveyRec(w);
         return h('div', { class: 'card' }, [h('h3', {}, AIB.SURVEY_WAVES[w]), r ? h('p', { class: 'sub' }, 'Đã làm ngày ' + when(r.at) + '. Không sửa được sau khi gửi.') : open[w] ? h('button', { class: 'btn', onclick: () => form(w) }, 'Làm khảo sát') : h('p', { class: 'sub' }, 'Mở từ tuần ' + (w === 'mid' ? 2 : 4) + '.')]); }));
@@ -196,7 +196,7 @@
   // ===== Cài đặt & dữ liệu =====
   V.settings = function () {
     const p = S.profile(), cloud = p.mode === 'cloud', root = h('div'), can = AIB.sync.enabled();
-    const kids = [h('div', { class: 'card' }, [h('h2', {}, 'Cài đặt và dữ liệu'), h('p', {}, 'Mã tham gia: ' + p.pid + (p.cls ? ' · Lớp: ' + p.cls : '')),
+    const kids = [h('div', { class: 'card' }, [head('settings', 'Cài đặt và dữ liệu'), h('p', {}, 'Mã tham gia: ' + p.pid + (p.cls ? ' · Lớp: ' + p.cls : '')),
       h('p', { class: 'sub' }, cloud ? 'Các hoạt động có cấu trúc được gửi lên máy chủ nghiên cứu. Nhật ký, ghi chú và nội dung bạn gõ không bao giờ được gửi.' : 'Dữ liệu chỉ nằm trên thiết bị này, chưa gửi đi đâu.'),
       cloud ? h('p', { class: 'sub', id: 'syncLine', role: 'status' }, 'Trạng thái: ' + AIB.sync.label()) : '']),
       h('div', { class: 'card' }, [h('h3', {}, 'Dữ liệu của bạn'), h('div', { class: 'row' }, [

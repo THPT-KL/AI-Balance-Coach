@@ -63,5 +63,13 @@ AIB.ui = (function () {
     values.forEach((v, i) => s.append(svg('circle', { cx: x(i), cy: y(v), r: 3.5, class: 'pt' })));
     return s;
   }
-  return { h, toast, ask, input, choice, supportCard, line };
+  // Tiêu đề trang: biểu tượng + tiêu đề ngắn (AIB.icon do app.js cung cấp lúc chạy).
+  function head(k, title) {
+    const ic = h('span', { class: 'pico', 'aria-hidden': 'true' });
+    if (AIB.icon) ic.append(AIB.icon(k));
+    return h('div', { class: 'phead' }, [ic, h('h2', {}, title)]);
+  }
+  // Phần chi tiết gập lại: không xoá nội dung, chỉ thu gọn để đọc nhanh hơn.
+  function more(text, label) { return h('details', { class: 'more' }, [h('summary', {}, label || 'Tìm hiểu thêm'), h('p', { class: 'sub' }, text)]); }
+  return { h, toast, ask, input, choice, supportCard, line, head, more };
 })();
