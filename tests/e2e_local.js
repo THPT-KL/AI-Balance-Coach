@@ -133,7 +133,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await go(page, n); const o = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); if (o > 1) ok(false, 'R-' + n + ' tràn ngang ' + o + 'px');
   } ok(true, 'R1 11 màn hình không tràn ngang ở 420px');
   await page.setViewport({ width: 360, height: 780 }); for (const n of ['progress', 'program', 'survey']) { await go(page, n); const o = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); ok(o <= 1, 'R2 ' + n + ' không tràn ngang ở 360px'); }
-  ok(page.reqs.every(u => u.startsWith('http://127.0.0.1')), 'N1 không có yêu cầu mạng ra ngoài (không còn Google Fonts): ' + [...new Set(page.reqs.filter(u => !u.startsWith('http://127.0.0.1')))].join(','));
+  ok(page.reqs.every(u => u.startsWith('http://127.0.0.1') || u.startsWith('data:')), 'N1 không có yêu cầu mạng ra ngoài (không còn Google Fonts): ' + [...new Set(page.reqs.filter(u => !u.startsWith('http://127.0.0.1') && !u.startsWith('data:')))].join(','));
   ok(page.errs.length === 0, 'E0 không có lỗi JS/console: ' + page.errs.join(' | '));
   await page.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + '/progress.png' : '/tmp/progress.png', fullPage: true });
 
